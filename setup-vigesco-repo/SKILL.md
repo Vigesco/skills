@@ -261,6 +261,41 @@ Name: `Release tags`. Bypass: Maintain and Admin roles, mode `always`.
 No one can create the `main` or `next` tags, which would be confused with branches.
 Only maintainers and admins can create `v*` release tags.
 
+### Immutable release tags
+
+Create a second ruleset for the same tags. Leave its bypass list empty.
+The Maintain and Admin bypass on `Release tags` applies to every rule in that ruleset.
+Keeping update and deletion restrictions separate lets those roles create a release tag without permission to move or delete it.
+
+```json
+{
+  "name": "Immutable release tags",
+  "target": "tag",
+  "enforcement": "active",
+  "conditions": { "ref_name": { "include": ["refs/tags/v*"], "exclude": [] } },
+  "bypass_actors": [],
+  "rules": [{ "type": "update" }, { "type": "deletion" }]
+}
+```
+
+### Reserved release branches
+
+Reserve top-level branch names matching `v*` so a branch cannot share a release tag's name.
+This includes names such as `versioning`. Use a name such as `feat/versioning` instead.
+Before applying the rule, list existing matches with `gh api --method GET --paginate repos/Vigesco/<repo>/git/matching-refs/heads/v`.
+Report matching top-level branches. The creation rule leaves existing branches in place. Do not rename or delete them.
+
+```json
+{
+  "name": "Reserved release branches",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": { "ref_name": { "include": ["refs/heads/v*"], "exclude": [] } },
+  "bypass_actors": [],
+  "rules": [{ "type": "creation" }]
+}
+```
+
 ### Unavailable controls
 
 GitHub has no native PR title pattern. The `pr-title` required check replaces it.
@@ -301,6 +336,9 @@ Do not repeatedly send a rejected request. Do not omit a failed setting from the
 
 Read each changed setting and ruleset again. Check that GitHub saved the required value.
 A successful API response does not prove that every field changed.
+For release protection, verify both tag rulesets and the branch ruleset by ID.
+Compare targets, include and exclude patterns, enforcement, rules, and bypass actors with the JSON above.
+Only `Release tags` may grant a bypass among these three rulesets. Leave existing release refs untouched during verification.
 
 Report each setting with one of these results:
 
