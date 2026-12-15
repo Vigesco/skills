@@ -208,7 +208,7 @@ No approval count is required, because Vigesco has one maintainer. Keep a higher
 
 ### Who can merge
 
-Name: `Default branch merges`. Bypass: Maintain and Admin roles, mode `pull_request`.
+Use a separate `Default branch merges` ruleset. Exempt both Maintain and Admin from its update restriction.
 
 ```json
 {
@@ -217,15 +217,24 @@ Name: `Default branch merges`. Bypass: Maintain and Admin roles, mode `pull_requ
   "enforcement": "active",
   "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
   "bypass_actors": [
-    { "actor_id": 2, "actor_type": "RepositoryRole", "bypass_mode": "pull_request" },
-    { "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "pull_request" }
+    { "actor_id": 2, "actor_type": "RepositoryRole", "bypass_mode": "exempt" },
+    { "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "exempt" }
   ],
   "rules": [{ "type": "update" }]
 }
 ```
 
-Only maintainers and admins can merge pull requests into the default branch. Write access is not enough.
-Keep this rule in its own ruleset. A bypass applies to every rule in a ruleset, so combining it with the first ruleset would let maintainers skip the required checks.
+Only maintainers and admins can merge pull requests into the default branch.
+GitHub skips this update restriction for both roles, so they can merge without selecting a bypass.
+Using `pull_request` for either role can still prompt an admin to bypass the rule.
+
+Before granting exemptions, verify that `Default branch` is active on the same branch with no bypass actors.
+It must require pull requests and both status checks. Keep those requirements separate because an exemption
+applies to every rule in its ruleset. If either ruleset contains unrelated rules, preserve them and
+resolve any conflict before changing exemptions.
+
+For existing repositories, update the two role entries in `bypass_actors` by ruleset ID.
+Send the complete actor list. Report unexpected actors before changing who can merge.
 
 ### Tags
 
@@ -336,6 +345,11 @@ Do not repeatedly send a rejected request. Do not omit a failed setting from the
 
 Read each changed setting and ruleset again. Check that GitHub saved the required value.
 A successful API response does not prove that every field changed.
+Read both default branch rulesets by ID. Check their targets, enforcement, rules, and actors against the examples.
+For a maintainer or admin, verify that `current_user_can_bypass` is `exempt` on `Default branch merges`
+and `never` on `Default branch`. If the effective permission differs, check for overlapping role entries.
+Do not test by pushing to the default branch.
+
 For release protection, verify both tag rulesets and the branch ruleset by ID.
 Compare targets, include and exclude patterns, enforcement, rules, and bypass actors with the JSON above.
 Only `Release tags` may grant a bypass among these three rulesets. Leave existing release refs untouched during verification.
